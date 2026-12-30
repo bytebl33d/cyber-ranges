@@ -46,6 +46,27 @@ ludus range deploy --user LAB
 ludus range status --user LAB
 ```
 
+## Ansible provisioning
+
+Use a dedicated Python virtual environment. The lock pins Ansible 15.1.0 / ansible-core 2.22.1 together with its bundled Galaxy collections.
+
+```sh
+python3.13 -m venv ansible-venv
+. ansible-venv/bin/activate
+python -m pip install -r ansible/requirements.lock
+python -m pip check
+ansible --version
+```
+
+Configure `ip_range` for the target range before running.
+
+```sh
+cd ansible
+ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml
+```
+
+The controller must have network access to the range subnet (for example through Ludus WireGuard).
+
 ## VMware
 
 ### Build base images with Packer

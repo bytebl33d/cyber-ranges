@@ -31,19 +31,11 @@ ludus range deploy --user NHA
 
 ### Ansible Provisioning
 
-Change the workspace inventory to reflect the correct IP addresses and run the ansible playbooks:
+Use the locked controller from the [Ansible provisioning](../README.md#ansible-provisioning) section, then run:
 
 ```bash
-# change ip_range in config
-$ vi ad/NHA/providers/ludus/inventory
-
-# install the required collections
-$ ansible-galaxy collection install ansible.windows
-$ ansible-galaxy collection install community.general
-$ ansible-galaxy collection install community.windows
-
-$ cd ansible
-$ ansible-playbook -i ../ad/NHA/data/inventory -i ../ad/NHA/providers/ludus/inventory -i ../globalsettings.ini nha-main.yml
+cd ansible
+ansible-playbook -i ../ad/NHA/data/inventory -i ../ad/NHA/providers/ludus/inventory -i ../globalsettings.ini nha-main.yml
 ```
 
 ## Connect

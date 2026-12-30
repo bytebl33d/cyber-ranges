@@ -28,19 +28,11 @@ ludus range deploy --user PUPPET
 
 ### Ansible Provisioning
 
-Change the workspace inventory to reflect the correct IP addresses and run the ansible playbooks:
+Use the locked controller from the [Ansible provisioning](../README.md#ansible-provisioning) section, then run:
 
 ```bash
-# change inventory IPs
-$ vi workspace/inventory
-
-# install the required collections
-$ ansible-galaxy collection install ansible.windows
-$ ansible-galaxy collection install community.general
-$ ansible-galaxy collection install community.windows
-
-$ cd ansible
-$ ansible-playbook -i ../ad/PUPPET/data/inventory -i ../ad/PUPPET/providers/ludus/inventory -i ../globalsettings.ini puppet-main.yml
+cd ansible
+ansible-playbook -i ../ad/PUPPET/data/inventory -i ../ad/PUPPET/providers/ludus/inventory -i ../globalsettings.ini puppet-main.yml
 ```
 
 ## Connect

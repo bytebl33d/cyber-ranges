@@ -31,21 +31,14 @@ ludus range deploy --user DRAC
 
 ### Ansible Provisioning
 
-Change the workspace inventory to reflect the correct IP addresses and run the ansible playbooks:
+Use the locked controller from the [Ansible provisioning](../README.md#ansible-provisioning) section, then run:
 
 ```bash
-# change inventory IPs
-$ vi workspace/inventory
-
-# install the required collections and roles
-$ ansible-galaxy collection install ansible.windows
-$ ansible-galaxy collection install community.general
-$ ansible-galaxy collection install community.windows
-$ ansible-galaxy role install geerlingguy.mysql
-
-$ cd ansible
-$ ansible-playbook -i ../ad/DRACARYS/data/inventory -i ../ad/DRACARYS/providers/ludus/inventory -i ../globalsettings.ini dracarys-main.yml
+cd ansible
+ansible-playbook -i ../ad/DRACARYS/data/inventory -i ../ad/DRACARYS/providers/ludus/inventory -i ../globalsettings.ini dracarys-main.yml
 ```
+
+`dracarys-main.yml` also requires the third-party `geerlingguy.mysql` role, which is not bundled with the locked Ansible environment.
 
 ## Connect
 
