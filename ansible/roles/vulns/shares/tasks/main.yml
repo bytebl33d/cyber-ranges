@@ -22,7 +22,7 @@
 - include_tasks: perm.yml
   vars:
     path: "{{item.value.path}}"
-    users: "{{ item.value.full | split(',') |trim | default([])  }}"
+    users: "{{ (item.value.full | default('Administrators') | string).split(',') | map('trim') | reject('equalto', '') | list }}"
     perm: "FullControl"
     type: "allow"
   with_dict: "{{ vulns_vars }}"
@@ -31,7 +31,7 @@
 - include_tasks: perm.yml
   vars:
     path: "{{item.value.path}}"
-    users: "{{ item.value.change | split(',') |trim | default([])  }}"
+    users: "{{ (item.value.change | default('') | string).split(',') | map('trim') | reject('equalto', '') | list }}"
     perm: " Read,Write,Modify,Delete"
     type: "allow"
   with_dict: "{{ vulns_vars }}"
@@ -39,7 +39,7 @@
 - include_tasks: perm.yml
   vars:
     path: "{{item.value.path}}"
-    users: "{{ item.value.read | split(',') |trim | default([])  }}"
+    users: "{{ (item.value.read | default('') | string).split(',') | map('trim') | reject('equalto', '') | list }}"
     perm: " Read"
     type: "allow"
   with_dict: "{{ vulns_vars }}"
@@ -47,7 +47,7 @@
 - include_tasks: perm.yml
   vars:
     path: "{{item.value.path}}"
-    users: "{{ (item.value.deny | default('')).split(',') | map('trim') | list }}"
+    users: "{{ (item.value.deny | default('') | string).split(',') | map('trim') | reject('equalto', '') | list }}"
     perm: "Read,Write,Modify,FullControl,Delete"
     type: "deny"
   with_dict: "{{ vulns_vars }}"

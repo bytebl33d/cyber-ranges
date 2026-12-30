@@ -1,45 +1,60 @@
 ---
 - name: "Read data files"
   hosts: all
-  connection: local
   vars_files:
     - "{{data_path}}/config.json"
   tasks:
-    - name: save the Json data to a Variable as a Fact
-      set_fact:
-        lab: "{{lab}}"
-        cacheable: yes
-      run_once: true
+    - name: Save the lab data as a fact
+      ansible.builtin.set_fact:
+        lab: "{{ lab }}"
+        cacheable: true
 
-    - name: find domain_adapter
-      set_fact:
-       domain_adapter="{{item.connection_name}}"
-      when: item.ipv4.address == hostvars[dict_key].ansible_host
-      with_items: "{{ ansible_interfaces }}"
-      run_once: true
+    - name: Normalize network interface facts
+      ansible.builtin.set_fact:
+        network_interfaces: >-
+          {{ ansible_facts.interfaces
+             if (ansible_facts.interfaces | first) is mapping
+             else (ansible_facts.interfaces | map('extract', ansible_facts) | list) }}
 
-    - name: find nat_adapter
-      set_fact:
-       nat_adapter="{{item.connection_name}}"
-      when: item.ipv4.address != hostvars[dict_key].ansible_host
-      with_items: "{{ ansible_interfaces }}"
-      run_once: true
+    - name: Initialize adapter facts
+      ansible.builtin.set_fact:
+        domain_adapter: ""
+        nat_adapter: ""
 
-    - name: find number of interfaces
-      set_fact:
-       number_of_interfaces="{{ansible_interfaces|length}}"
-      run_once: true
+    - name: Find domain_adapter
+      ansible.builtin.set_fact:
+        domain_adapter: "{{ item.connection_name | default(item.device, true) }}"
+      when:
+        - item.ipv4 is defined
+        - (item.ipv4.address | default('')) == ansible_host
+      loop: "{{ network_interfaces }}"
 
-    - name: find if two adapters
-      set_fact:
-       two_adapters="{{ 'yes' if number_of_interfaces != '1' else 'no' }}"
-      run_once: true
+    - name: Find nat_adapter
+      ansible.builtin.set_fact:
+        nat_adapter: "{{ item.connection_name | default(item.device, true) }}"
+      when:
+        - item.ipv4 is defined
+        - (item.ipv4.address | default('')) != ''
+        - (item.ipv4.address | default('')) != ansible_host
+      loop: "{{ network_interfaces }}"
 
-    - name: confirm nat_adapter
-      set_fact:
-       nat_adapter="{{domain_adapter}}"
-      when: not two_adapters
-      run_once: true
+    - name: Find number of interfaces
+      ansible.builtin.set_fact:
+        number_of_interfaces: >-
+          {{ network_interfaces
+             | selectattr('ipv4', 'defined')
+             | rejectattr('ipv4.address', 'undefined')
+             | rejectattr('ipv4.address', 'equalto', '127.0.0.1')
+             | list | length }}
+
+    - name: Find if two adapters
+      ansible.builtin.set_fact:
+        two_adapters: "{{ (number_of_interfaces | int) > 1 }}"
+
+    - name: Confirm nat_adapter
+      ansible.builtin.set_fact:
+        nat_adapter: "{{ domain_adapter }}"
+      when: not (two_adapters | bool)
 
 #    - debug:
 #        msg: "domain interface : {{domain_adapter}}"
