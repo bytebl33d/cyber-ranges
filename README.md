@@ -1,61 +1,38 @@
 # Cyber Ranges
 
-## Description
+This repo contains cyber ranges and base image builds for Ludus and VMware.
 
-This repo contains custom cyber ranges that serve as a Active Directory pentest environment. The purpose of these labs is to give pentesters a vulnerable Active Directory environment ready to use to practice usual attack techniques.
+## Repo Layout
 
-### Available Labs
+| Path | Contents |
+| --- | --- |
+| [`ad/`](ad/) | Ranges, Ludus configs, and provider-specific inventories |
+| [`ansible/`](ansible/) | Shared playbooks and roles |
+| [`packer/ludus/`](packer/ludus/) | Base VM templates for Ludus on Proxmox |
+| [`packer/vmware/`](packer/vmware/) | Standalone VMware base image builds |
 
-- NHA: A lab with 5 vms and 2 domains:
-  - MSSQL
-  - RBCD
-  - Credential Dumping
-  - ADCS
-  - Forest Trust Attacks
+Range notes: [NHA](ad/NHA/README.md), [PUPPET](ad/PUPPET/README.md), [DRACARYS](ad/DRACARYS/README.md), and [EXAMPLE](ad/EXAMPLE/README.md).
 
-- PUPPET: A lab with 3 vms and 1 domain, where you learn to operate with the Sliver C2 framework:
-  - RBCD
-  - Service Hijacking
-  - DACL Permissions
-  - DevOps Infrastructure
+## Ludus (Proxmox)
 
-- DRACARYS: A challenge with 3 vms and 1 domain.
-  - GLPI Exploitation
-  - Kerberos Dollar Ticket Attack
-  - Ghost SPN Jacking
-  - KeePass Exploitation
+### Build base VM templates
 
-## Ludus
+Ludus builds and registers templates in Proxmox. Check `ludus templates list` before building to see what's already available. Register a custom template with `ludus templates add -d`; then use the exact name from the list with `ludus templates build -n`. For example, to register the Ubuntu base template from the repo root:
 
-### Building Templates
-
-```bash
-$ ludus templates list
-+------------------------------------+-------+
-|              TEMPLATE              | BUILT |
-+------------------------------------+-------+
-| debian-11-x64-server-template      | FALSE |
-| debian-12-x64-server-template      | FALSE |
-| kali-x64-desktop-template          | FALSE |
-| win11-22h2-x64-enterprise-template | FALSE |
-| win2022-server-x64-template        | FALSE |
-+------------------------------------+-------+
-
-$ ludus templates add -d <TEMPLATE_DIRECTORY>
-$ ludus tamplates build -n win-2025-server-x64-tpm-template
-
-# custom templates
-$ ludus templates add -d packer/ludus/WINSRV2025
-$ ludus templates build -n winsrv2025-x64-hardened-template
+```sh
+ludus templates add -d packer/ludus/UBUNTU24
+ludus templates list
+ludus templates build -n TEMPLATE_NAME
+ludus templates status
 ```
 
-> [!warning]
-> Custom ludus templates (see EXAMPLE range) in this repo require changing the default credentials (localuser:password) of ludus to work.
-> To change these credentials, edit the `ansible/range-management/group_vars/windows.yml` and disable `sysprep` in the `ludus/config.conf`.
+Custom template sources: [Ubuntu 24.04](packer/ludus/UBUNTU24/) and [Windows Server 2025](packer/ludus/WINSRV2025/).
 
-### Range Deployment
+### Range deployment
 
-Create a new user for the range.
+Ludus uses a range YAML to define the VMs and networks and clone the named templates. The per-range definitions are under `ad/<RANGE>/providers/ludus/config.yml`. Before staging VMs, check that the referenced templates are built and the range networking is isolated.
+
+First create a new user for the range.
 
 ```bash
 ludus users add -i LAB -n LABUSER --url https://127.0.0.1:8081
@@ -64,64 +41,31 @@ ludus users add -i LAB -n LABUSER --url https://127.0.0.1:8081
 Set the active lab config and deploy the lab.
 
 ```bash
-$ ludus range config set -f ad/EXAMPLE/providers/ludus/config.yml --user LAB
-$ ludus range deploy --user LAB
-
-$ ludus range status --user LAB
-+---------+---------------+------------------+---------------+-------------------+-----------------+
-| USER ID | RANGE NETWORK | LAST DEPLOYMENT  | NUMBER OF VMS | DEPLOYMENT STATUS | TESTING ENABLED |
-+---------+---------------+------------------+---------------+-------------------+-----------------+
-|   LAB   |  10.5.0.0/16  | 2026-08-08 13:25 |       4       |      SUCCESS      |      FALSE      |
-+---------+---------------+------------------+---------------+-------------------+-----------------+
-+------------+--------------------------+-------+-------------+
-| PROXMOX ID |         VM NAME          | POWER |     IP      |
-+------------+--------------------------+-------+-------------+
-|    106     | LAB-router-debian12-x64  |  On   | 10.5.10.254 |
-|    107     | LAB-DC01                 |  On   | 10.5.10.10  |
-|    108     | LAB-SRV01                |  On   | 10.5.10.11  |
-|    110     | LAB-LX01                 |  On   | 10.5.10.12  |
-+------------+--------------------------+-------+-------------+
+ludus range config set -f ad/EXAMPLE/providers/ludus/config.yml --user LAB
+ludus range deploy --user LAB
+ludus range status --user LAB
 ```
 
-### Ansible Provisioning
+## VMware
 
-> [!note]
-> Update the `globalsettings.ini` file and replace `CHANGE_ME` with the given ludus ip range from the range deployment output (e.g. `10.5.10`).
+### Build base images with Packer
 
-Example command to run the playbook for the NHA lab:
+Run Packer on a host with VMware. For example, build the Ubuntu image from the repo root:
 
-```bash
-cd ansible
-ansible-playbook -i ../ad/NHA/data/inventory -i ../ad/NHA/providers/ludus/inventory -i ../globalsettings.ini nha-main.yml
+```sh
+cd packer/vmware/UBUNTU24
+packer init .
+packer validate .
+packer build .
 ```
 
-### Snapshot and start hacking
+Supply local overrides as needed. If you use a local variable file, pass `-var-file=local.pkrvars.hcl` to both `packer validate` and `packer build`.
 
-```bash
-$ ludus --user <USER> snapshot create clean-setup -d "Clean range setup after ansible run"
+Image sources: [Ubuntu 24.04](packer/vmware/UBUNTU24/), [Windows Server 2025](packer/vmware/WINSRV2025/), and [Windows 11 25H2](packer/vmware/WIN11_25H2/).
 
-$ ludus --user <USER> power on -n all
-[INFO]  Full range power on in progress
-```
+### Stage the range VMs
 
-## VMWare
-
-### Packer
-
-```bash
-# Packer VMWare plugin
-packer plugins install github.com/vmware/vmware
-```
-
-Change IPs and Administrator credentials or leave the default (`Administrator:MyStr0ng!Pass`).
-
-```bash
-cd packer/WINSRV2025 && packer build -var-file variables.pkrvars.hcl .
-```
-
-### Ansible Provisioning
-
-Example command to run the playbook for the EXAMPLE lab:
+Packer builds a base image, not a VMware range. Open the generated VM and clone it for each guest you need. Attach the clones to an isolated lab network and verify their addresses against `ad/<RANGE>/providers/vmware/inventory`. That inventory describes the VMware guest configuration for Ansible.
 
 ```bash
 cd ansible
