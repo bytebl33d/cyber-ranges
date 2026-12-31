@@ -6,6 +6,13 @@
     data: 1
     type: dword
 
+- name: Include command lines in process creation events
+  ansible.windows.win_regedit:
+    path: HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit
+    name: ProcessCreationIncludeCmdLine_Enabled
+    data: 1
+    type: dword
+
 - name: Enable the native audit baseline and PowerShell Operational channel
   ansible.windows.win_powershell:
     path: Set-RangeWindowsAudit.ps1
