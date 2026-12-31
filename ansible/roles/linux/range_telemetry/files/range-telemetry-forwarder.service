@@ -1,0 +1,21 @@
+[Unit]
+Description=Range telemetry forwarding (auditd and local journal)
+Wants=network-online.target
+After=apparmor.service network-online.target auditd.service systemd-journald.service
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/rsyslogd -n -i NONE -f /etc/range-telemetry-forwarding.conf
+AppArmorProfile=range-telemetry-forwarder
+Restart=on-failure
+RestartSec=5s
+StateDirectory=range-telemetry-forwarder
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target

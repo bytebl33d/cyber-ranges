@@ -1,0 +1,4 @@
+# Managed by Ansible: targeted writes and attribute changes only.
+{% for path in _range_telemetry_existing_watches %}
+-w {{ path }} -p wa -k range_config
+{% endfor %}

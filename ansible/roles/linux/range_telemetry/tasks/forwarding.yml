@@ -1,0 +1,112 @@
+---
+- name: Install rsyslog forwarding executable without starting vendor services
+  ansible.builtin.apt:
+    name: rsyslog
+    state: present
+    policy_rc_d: 101
+
+- name: Read auditd log configuration
+  ansible.builtin.slurp:
+    src: /etc/audit/auditd.conf
+  register: _range_telemetry_audit_conf
+
+- name: Select the configured auditd log path
+  ansible.builtin.set_fact:
+    _range_telemetry_audit_log: >-
+      {{ (_range_telemetry_audit_conf.content | b64decode
+          | regex_findall('(?im)^[ \t]*log_file[ \t]*=[ \t]*([^#\r\n]+)')
+          | last | default('/var/log/audit/audit.log')) | trim }}
+
+- name: Require a literal absolute audit log path
+  ansible.builtin.assert:
+    that: _range_telemetry_audit_log is match('^/[a-zA-Z0-9._/-]+$')
+    fail_msg: The configured auditd log_file must be an absolute path without whitespace, glob characters or escapes.
+
+- name: Create the private forwarder state directory
+  ansible.builtin.file:
+    path: "{{ _range_telemetry_state_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Detect whether AppArmor is enabled
+  ansible.builtin.command: grep -qx Y /sys/module/apparmor/parameters/enabled
+  register: _range_telemetry_apparmor_enabled
+  changed_when: false
+  failed_when: _range_telemetry_apparmor_enabled.rc not in [0, 1, 2]
+  check_mode: false
+
+- name: Install confinement without changing the vendor rsyslog profile
+  when: _range_telemetry_apparmor_enabled.rc == 0
+  block:
+    - name: Install and syntax-check the dedicated AppArmor profile
+      ansible.builtin.template:
+        src: forwarding.apparmor.j2
+        dest: "{{ _range_telemetry_apparmor_path }}"
+        owner: root
+        group: root
+        mode: '0644'
+        validate: /usr/sbin/apparmor_parser -Q -T %s
+      register: _range_telemetry_apparmor_profile
+
+    - name: Check whether the standalone profile is already loaded
+      ansible.builtin.command:
+        argv: [grep, -Fq, 'range-telemetry-forwarder (', /sys/kernel/security/apparmor/profiles]
+      register: _range_telemetry_apparmor_loaded
+      changed_when: false
+      failed_when: _range_telemetry_apparmor_loaded.rc not in [0, 1]
+      when: not ansible_check_mode
+
+    - name: Load only the standalone forwarder profile
+      ansible.builtin.command:
+        argv: [/usr/sbin/apparmor_parser, -r, -T, "{{ _range_telemetry_apparmor_path }}"]
+      changed_when: true
+      when:
+        - not ansible_check_mode
+        - _range_telemetry_apparmor_profile.changed or _range_telemetry_apparmor_loaded.rc == 1
+
+- name: Render the forwarding configuration candidate
+  ansible.builtin.template:
+    src: forwarding.conf.j2
+    dest: "{{ _range_telemetry_candidate_path }}"
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Validate the candidate using the forwarder's confinement
+  ansible.builtin.command:
+    argv: >-
+      {{ (['/usr/bin/aa-exec', '-p', 'range-telemetry-forwarder', '--']
+          if _range_telemetry_apparmor_enabled.rc == 0 else []) +
+          ['/usr/sbin/rsyslogd', '-N1', '-f', _range_telemetry_candidate_path] }}
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Install the validated forwarding configuration
+  ansible.builtin.copy:
+    src: "{{ _range_telemetry_candidate_path }}"
+    dest: "{{ _range_telemetry_config_path }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0600'
+  register: _range_telemetry_forwarding_config
+  when: not ansible_check_mode
+
+- name: Install the role-owned forwarding service
+  ansible.builtin.copy:
+    src: range-telemetry-forwarder.service
+    dest: "{{ _range_telemetry_unit_path }}"
+    owner: root
+    group: root
+    mode: '0644'
+  register: _range_telemetry_forwarding_unit
+
+- name: Enable and run the standalone range forwarder
+  ansible.builtin.systemd_service:
+    name: "{{ _range_telemetry_unit }}"
+    enabled: true
+    daemon_reload: "{{ _range_telemetry_forwarding_unit.changed }}"
+    state: "{{ 'restarted' if (_range_telemetry_forwarding_config.changed or _range_telemetry_forwarding_unit.changed) else 'started' }}"
+  when: not ansible_check_mode

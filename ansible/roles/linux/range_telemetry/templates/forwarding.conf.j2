@@ -1,0 +1,80 @@
+# Managed by Ansible: standalone forwarding instance; do not include in rsyslog.conf.
+global(workDirectory="{{ _range_telemetry_state_dir }}" maxMessageSize="64k"
+       parser.escapeControlCharactersOnReceive="off")
+module(load="imfile")
+
+template(name="RangeTelemetryWire" type="list") {
+    constant(value="<")
+    property(name="pri")
+    constant(value=">1 ")
+    property(name="$!range!event_time")
+    constant(value=" ")
+    property(name="$myhostname")
+    constant(value=" range-telemetry - - - {\"schema_version\":\"1\",\"os_type\":\"linux\",\"dataset\":\"")
+    property(name="$!range!dataset" format="json")
+    constant(value="\",\"host_name\":\"")
+    property(name="$myhostname" format="json")
+    constant(value="\",\"event_time\":\"")
+    property(name="$!range!event_time" format="json")
+    constant(value="\",\"event_provider\":\"")
+    property(name="$!range!event_provider" format="json")
+    constant(value="\",\"event_code\":\"")
+    property(name="$!range!event_code" format="json")
+    constant(value="\",\"message\":\"")
+    property(name="msg" format="json")
+    constant(value="\",\"audit_id\":\"")
+    property(name="$!range!audit_id" format="json")
+    constant(value="\"}")
+}
+
+ruleset(name="RangeTelemetrySend") {
+{% set protocol = range_syslog_protocol | default('tcp') %}
+    action(type="omfwd" target="{{ range_syslog_host }}" port="{{ range_syslog_port }}"
+           protocol="{{ protocol }}" template="RangeTelemetryWire"
+{% if protocol == 'tcp' %}
+           TCP_Framing="{{ range_syslog_tcp_framing | default('octet-counted') }}" action.resumeRetryCount="-1"
+           queue.type="LinkedList" queue.size="10000"
+{% endif %}
+    )
+}
+
+template(name="RangeTelemetryCollectionTime" type="string" string="%timegenerated:::date-rfc3339%")
+
+ruleset(name="RangeTelemetryAudit") {
+    set $!range!event_code = re_extract($msg, "^(node=[^ ]+ )?type=([^ ]+)", 0, 2, "UNKNOWN");
+    if $!range!event_code == "PROCTITLE" or $!range!event_code == "EXECVE" or $!range!event_code == "USER_CMD" then stop
+    set $!range!dataset = "linux.auditd";
+    set $!range!event_provider = "auditd";
+    set $!range!audit_id = re_extract($msg, " msg=audit[(]([0-9]+[.][0-9]+:[0-9]+)[)]", 0, 1, "");
+    set $!range!event_time = exec_template("RangeTelemetryCollectionTime");
+    call RangeTelemetrySend
+}
+
+{% if _range_telemetry_system_logs %}
+template(name="RangeTelemetryJournalTime" type="string" string="%timereported:::date-rfc3339%")
+
+ruleset(name="RangeTelemetryJournal") {
+    # Audit is read from its native file, not duplicated from the journal.
+    # Do not forward the forwarder's diagnostics or re-injected rsyslog logs.
+    if $!_TRANSPORT == "audit" or $!_COMM == "audisp-syslog"
+       or $!_SYSTEMD_UNIT == "range-telemetry-forwarder.service"
+       or $!_SYSTEMD_UNIT == "rsyslog.service" or $!_COMM == "rsyslogd" then stop
+    if $!_TRANSPORT == "kernel" and $msg startswith "audit:" then stop
+    set $!range!dataset = "linux.syslog";
+    set $!range!event_provider = $programname;
+    if $!range!event_provider == "" then set $!range!event_provider = "systemd-journal";
+    set $!range!event_code = "SYSLOG";
+    if exists($!MESSAGE_ID) then set $!range!event_code = cstr($!MESSAGE_ID);
+    set $!range!audit_id = "";
+    set $!range!event_time = exec_template("RangeTelemetryJournalTime");
+    call RangeTelemetrySend
+}
+
+module(load="imjournal" StateFile="journal.state"
+       IgnorePreviousMessages="on" Remote="off" PersistStateInterval="1")
+if $inputname == "imjournal" then call RangeTelemetryJournal
+{% endif %}
+
+input(type="imfile" File="{{ _range_telemetry_audit_log }}" Tag="range-auditd:"
+      Facility="local6" Severity="info" Ruleset="RangeTelemetryAudit"
+      PersistStateInterval="1" freshStartTail="on")

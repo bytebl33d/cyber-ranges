@@ -1,0 +1,5 @@
+---
+_range_fluentbit_version: "5.2.2"
+_range_fluentbit_checksum: "a6d778eb26205f03df2056101883df6d899859d268a67ce2eb696084d0e95f3a"
+_range_fluentbit_root: 'C:\ProgramData\CicadaRangeLogging'
+_range_fluentbit_service: CicadaRangeLogging

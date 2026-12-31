@@ -58,11 +58,11 @@ python -m pip check
 ansible --version
 ```
 
-Configure `ip_range` for the target range before running.
+Set the `ip_range` environment variable for your target range (e.g. `10.1.10`):
 
 ```sh
 cd ansible
-ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml
+ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml -e ip_range=10.1.10
 ```
 
 The controller must have network access to the range subnet (for example through Ludus WireGuard).
@@ -90,5 +90,5 @@ Packer builds a base image, not a VMware range. Open the generated VM and clone 
 
 ```bash
 cd ansible
-ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml
+ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml -e ip_range=10.1.10
 ```

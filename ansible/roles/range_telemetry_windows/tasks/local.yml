@@ -1,0 +1,12 @@
+---
+- name: Give advanced audit subcategories precedence over legacy policy
+  ansible.windows.win_regedit:
+    path: HKLM:\SYSTEM\CurrentControlSet\Control\Lsa
+    name: SCENoApplyLegacyAuditPolicy
+    data: 1
+    type: dword
+
+- name: Enable the native audit baseline and PowerShell Operational channel
+  ansible.windows.win_powershell:
+    path: Set-RangeWindowsAudit.ps1
+    error_action: stop

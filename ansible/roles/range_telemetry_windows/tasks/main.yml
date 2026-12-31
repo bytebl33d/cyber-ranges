@@ -1,0 +1,11 @@
+---
+- name: Configure native Windows auditing
+  ansible.builtin.import_tasks: local.yml
+
+- name: Configure the role-managed Fluent Bit forwarder
+  ansible.builtin.import_tasks: forwarding.yml
+  when: range_syslog_enabled | default(false) | bool
+
+- name: Disable the role-managed Fluent Bit forwarder when explicitly requested
+  ansible.builtin.import_tasks: disable-forwarding.yml
+  when: range_syslog_enabled is defined and not (range_syslog_enabled | bool)

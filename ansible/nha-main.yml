@@ -26,3 +26,5 @@
 ## SECURITY -----
 - import_playbook: security.yml
 - import_playbook: vulnerabilities.yml
+
+- import_playbook: logging.yml

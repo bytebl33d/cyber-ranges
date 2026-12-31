@@ -9,6 +9,15 @@ ludus:
     windows:
       sysprep: false
 
+  - vm_name: "{{ range_id }}-UBUNTU01"
+    hostname: "{{ range_id }}-ubuntu01"
+    template: ubuntu-24.04-x64-server-template
+    vlan: 10
+    ip_last_octet: 101
+    ram_gb: 2
+    cpus: 2
+    linux: true
+
 router:
   vm_name: "{{ range_id }}-router-debian12-x64"
   hostname: "{{ range_id }}-router"

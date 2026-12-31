@@ -1,0 +1,14 @@
+---
+- name: Configure role-owned Linux telemetry as root
+  become: true
+  block:
+    - name: Remove role-managed Linux telemetry forwarding
+      ansible.builtin.include_tasks: local_only.yml
+      when: not (range_syslog_enabled | default(false) | bool)
+
+    - name: Set up local Linux auditing
+      ansible.builtin.import_tasks: audit.yml
+
+    - name: Set up Linux range telemetry forwarding
+      ansible.builtin.include_tasks: forwarding.yml
+      when: range_syslog_enabled | default(false) | bool

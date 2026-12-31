@@ -1,0 +1,47 @@
+---
+- name: Check for the role-owned forwarding service
+  ansible.builtin.stat:
+    path: "{{ _range_telemetry_unit_path }}"
+  register: _range_telemetry_unit_stat
+
+- name: Stop and disable the role-owned forwarder
+  ansible.builtin.systemd_service:
+    name: "{{ _range_telemetry_unit }}"
+    state: stopped
+    enabled: false
+  when: _range_telemetry_unit_stat.stat.exists
+
+- name: Check for the role-owned AppArmor profile file
+  ansible.builtin.stat:
+    path: "{{ _range_telemetry_apparmor_path }}"
+  register: _range_telemetry_apparmor_stat
+
+- name: Check whether the role-owned AppArmor profile is running
+  ansible.builtin.command:
+    argv: [grep, -Fq, 'range-telemetry-forwarder (', /sys/kernel/security/apparmor/profiles]
+  register: _range_telemetry_apparmor_loaded
+  changed_when: false
+  failed_when: _range_telemetry_apparmor_loaded.rc not in [0, 1, 2]
+  when: _range_telemetry_apparmor_stat.stat.exists and not ansible_check_mode
+
+- name: Unload only the role-owned AppArmor profile
+  ansible.builtin.command:
+    argv: [/usr/sbin/apparmor_parser, -R, -T, "{{ _range_telemetry_apparmor_path }}"]
+  changed_when: true
+  when: _range_telemetry_apparmor_loaded.rc | default(1) == 0
+
+- name: Remove role-owned forwarding files and read cursors
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ _range_telemetry_unit_path }}"
+    - "{{ _range_telemetry_config_path }}"
+    - "{{ _range_telemetry_candidate_path }}"
+    - "{{ _range_telemetry_apparmor_path }}"
+    - "{{ _range_telemetry_state_dir }}"
+
+- name: Reload service definitions after removing the role-owned unit
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: _range_telemetry_unit_stat.stat.exists and not ansible_check_mode

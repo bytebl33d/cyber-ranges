@@ -8,5 +8,12 @@ Use the locked controller from the [Ansible provisioning](../README.md#ansible-p
 
 ```bash
 cd ansible
-ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml
+ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml -e ip_range=10.1.10
 ```
+
+## Logging
+
+The example inventory enables local Windows auditing on `dc01`. See the [logging guide](../../docs/range-logging.md).
+
+> [!note]
+> Windows forwarding is opt-in. The logging playbook installs the pinned official Fluent Bit build when forwarding is enabled.

@@ -25,3 +25,5 @@
 ## CUSTOM -----
 - import_playbook: puppet.yml
 - import_playbook: sliver.yml
+
+- import_playbook: logging.yml

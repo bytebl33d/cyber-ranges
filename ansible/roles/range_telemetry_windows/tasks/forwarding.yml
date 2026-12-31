@@ -1,0 +1,99 @@
+---
+- name: Validate Fluent Bit forwarding settings
+  ansible.builtin.assert:
+    that:
+      - range_syslog_host is defined
+      - (range_syslog_host | string) is match('^[a-zA-Z0-9](?:[a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?$')
+      - range_syslog_protocol | default('tcp') == 'tcp'
+      - range_fluentbit_zip is string
+      - range_fluentbit_zip is match('^/[^\r\n]+\.zip$')
+    fail_msg: >-
+      Set range_syslog_host to the relay's DNS name or IPv4 address and
+      range_fluentbit_zip to the absolute path of the official Fluent Bit ZIP
+      on the Ansible controller. Only TCP forwarding is supported.
+  delegate_to: localhost
+
+- name: Check the pinned Fluent Bit archive on the controller
+  ansible.builtin.stat:
+    path: "{{ range_fluentbit_zip }}"
+    checksum_algorithm: sha256
+  register: _range_fluentbit_zip_stat
+  delegate_to: localhost
+  become: false
+
+- name: Require the official Fluent Bit 5.2.2 x64 checksum
+  ansible.builtin.assert:
+    that:
+      - _range_fluentbit_zip_stat.stat.exists | default(false)
+      - (_range_fluentbit_zip_stat.stat.checksum | default('')) == _range_fluentbit_checksum
+    fail_msg: >-
+      Download the official Fluent Bit 5.2.2 x64 ZIP from
+      https://packages.fluentbit.io/windows/fluent-bit-5.2.2-win64.zip and
+      put it at range_fluentbit_zip (default: {{ range_fluentbit_zip }}).
+
+- name: Create a private directory for the Fluent Bit forwarder
+  ansible.windows.win_powershell:
+    script: |
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $root = '{{ _range_fluentbit_root }}'
+      if (-not (Test-Path -LiteralPath $root)) {
+        New-Item -ItemType Directory -Path $root | Out-Null
+        $Ansible.Changed = $true
+      }
+      if ((Get-Item -LiteralPath $root).Attributes -band [System.IO.FileAttributes]::ReparsePoint) { throw 'Unexpected reparse point' }
+      $acl = Get-Acl -LiteralPath $root
+      $sddl = 'D:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)'
+      $actual = $acl.GetSecurityDescriptorSddlForm('Access')
+      $acl.SetSecurityDescriptorSddlForm($sddl,'Access')
+      if ($actual -ne $acl.GetSecurityDescriptorSddlForm('Access')) {
+        Set-Acl -LiteralPath $root -AclObject $acl
+        $Ansible.Changed = $true
+      }
+
+- name: Copy the pinned Fluent Bit archive to the Windows guest
+  ansible.windows.win_copy:
+    src: "{{ range_fluentbit_zip }}"
+    dest: "{{ _range_fluentbit_root }}\\fluent-bit.zip"
+
+- name: Check the staged archive and extract Fluent Bit
+  ansible.windows.win_powershell:
+    script: |
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $root = '{{ _range_fluentbit_root }}'
+      $zip = Join-Path $root 'fluent-bit.zip'
+      if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '{{ _range_fluentbit_checksum }}') { throw 'ZIP checksum mismatch' }
+      if (-not (Test-Path -LiteralPath (Join-Path $root 'fluent-bit-{{ _range_fluentbit_version }}-win64\bin\fluent-bit.exe') -PathType Leaf)) {
+        Expand-Archive -LiteralPath $zip -DestinationPath $root
+        $Ansible.Changed = $true
+      }
+
+- name: Install the event normalization filter
+  ansible.windows.win_copy:
+    src: event.lua
+    dest: "{{ _range_fluentbit_root }}\\event.lua"
+  register: _range_fluentbit_lua
+
+- name: Install the Fluent Bit configuration
+  ansible.windows.win_template:
+    src: fluent-bit.conf.j2
+    dest: "{{ _range_fluentbit_root }}\\fluent-bit.conf"
+  register: _range_fluentbit_config
+
+- name: Validate Fluent Bit configuration before starting the service
+  ansible.windows.win_command:
+    argv:
+      - "{{ _range_fluentbit_root }}\\fluent-bit-{{ _range_fluentbit_version }}-win64\\bin\\fluent-bit.exe"
+      - --dry-run
+      - -c
+      - "{{ _range_fluentbit_root }}\\fluent-bit.conf"
+  changed_when: false
+
+- name: Enable the role-owned Windows Event Log forwarder
+  ansible.windows.win_service:
+    name: "{{ _range_fluentbit_service }}"
+    display_name: Cyber Range Event Log Forwarder
+    path: '"{{ _range_fluentbit_root }}\fluent-bit-{{ _range_fluentbit_version }}-win64\bin\fluent-bit.exe" -c "{{ _range_fluentbit_root }}\fluent-bit.conf"'
+    start_mode: auto
+    state: "{{ 'restarted' if (_range_fluentbit_lua.changed or _range_fluentbit_config.changed) else 'started' }}"

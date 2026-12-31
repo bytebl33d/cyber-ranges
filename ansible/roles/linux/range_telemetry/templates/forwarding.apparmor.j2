@@ -1,0 +1,19 @@
+# Managed by Ansible: applies only to the standalone range forwarder.
+#include <tunables/global>
+
+profile range-telemetry-forwarder {
+    #include <abstractions/base>
+    #include <abstractions/nameservice>
+
+    /usr/sbin/rsyslogd mr,
+    /usr/lib{,32,64}/{,@{multiarch}/}rsyslog/*.so mr,
+
+    {{ _range_telemetry_config_path }} r,
+    {{ _range_telemetry_candidate_path }} r,
+    {{ _range_telemetry_state_dir }}/ r,
+    {{ _range_telemetry_state_dir }}/** rwk,
+
+    {{ _range_telemetry_audit_log.rsplit('/', 1)[0] }}/ r,
+    {{ _range_telemetry_audit_log }} r,
+    /{run,var}/log/journal/{,**} r,
+}

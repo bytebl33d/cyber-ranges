@@ -1,0 +1,15 @@
+---
+- name: Validate destination before making telemetry changes
+  ansible.builtin.assert:
+    that:
+      - (range_syslog_host | default('') | string) is match('^[a-zA-Z0-9](?:[a-zA-Z0-9.-]{0,251}[a-zA-Z0-9])?$')
+      - (range_syslog_port | default('') | string) is match('^[0-9]{1,5}$')
+      - range_syslog_port | default(0) | int >= 1
+      - range_syslog_port | default(0) | int <= 65535
+      - range_syslog_protocol | default('tcp') in ['tcp', 'udp']
+      - range_syslog_tcp_framing | default('octet-counted') == 'octet-counted'
+    fail_msg: >-
+      Set range_syslog_host to a DNS name or IPv4 address, range_syslog_port to
+      an integer from 1 to 65535, and range_syslog_protocol to tcp or udp.
+      TCP framing is octet-counted.
+  when: range_syslog_enabled | default(false) | bool

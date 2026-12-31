@@ -14,3 +14,21 @@ dns_server_forwarder={{ip_range}}.254
 
 ansible_user=Administrator
 ansible_password=MyStr0ng!Pass
+
+[dc:vars]
+ansible_port=5986
+ansible_winrm_scheme=https
+ansible_winrm_transport=ntlm
+
+[linux_domain]
+ubuntu01 ansible_host={{ip_range}}.101
+
+[linux_domain:vars]
+ansible_connection=ssh
+ansible_port=22
+ansible_user=localuser
+ansible_password={{vault_example_ubuntu_password}}
+ansible_become_password={{vault_example_ubuntu_password}}
+range_logging_enabled=true
+range_logging_refresh_apt=true
+range_syslog_enabled=false

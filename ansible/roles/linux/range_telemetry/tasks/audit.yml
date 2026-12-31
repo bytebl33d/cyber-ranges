@@ -1,0 +1,53 @@
+---
+- name: Install auditd
+  ansible.builtin.apt:
+    name: auditd
+    state: present
+    update_cache: "{{ range_logging_refresh_apt | default(false) | bool }}"
+    cache_valid_time: "{{ 3600 if (range_logging_refresh_apt | default(false) | bool) else omit }}"
+
+- name: Enable and start auditd
+  ansible.builtin.systemd_service:
+    name: auditd.service
+    enabled: true
+    state: started
+
+- name: Check which audit watch targets exist
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: true
+    get_checksum: false
+    get_attributes: false
+    get_mime: false
+  loop: "{{ _range_telemetry_audit_watches }}"
+  register: _range_telemetry_watch_stats
+
+- name: Install the role-owned audit rules fragment
+  ansible.builtin.template:
+    src: audit.rules.j2
+    dest: /etc/audit/rules.d/60-range-telemetry.rules
+    owner: root
+    group: root
+    mode: '0600'
+  vars:
+    _range_telemetry_existing_watches: >-
+      {{ _range_telemetry_watch_stats.results | selectattr('stat.exists') | map(attribute='item') | list }}
+  register: _range_telemetry_audit_rules
+
+- name: Apply changed audit rules without restarting auditd
+  when: _range_telemetry_audit_rules.changed and not ansible_check_mode
+  block:
+    - name: Check whether kernel audit rules are immutable
+      ansible.builtin.command: /usr/sbin/auditctl -s
+      changed_when: false
+      register: _range_telemetry_audit_status
+
+    - name: Report immutable audit rules waiting for a reboot
+      ansible.builtin.debug:
+        msg: Kernel audit rules are immutable; the new range watch fragment will load on reboot.
+      when: _range_telemetry_audit_status.stdout is search('(?m)^enabled\s+2\s*$')
+
+    - name: Compile and load persistent audit rules
+      ansible.builtin.command: /usr/sbin/augenrules --load
+      changed_when: true
+      when: _range_telemetry_audit_status.stdout is not search('(?m)^enabled\s+2\s*$')

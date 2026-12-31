@@ -1,0 +1,28 @@
+---
+- name: Configure optional Linux forensic logging
+  hosts: linux_domain
+  gather_facts: false
+  tags: [logging]
+  tasks:
+    - name: Configure Linux logging when requested
+      when: range_logging_enabled | default(false) | bool
+      block:
+        - name: Validate optional forwarding settings
+          ansible.builtin.import_tasks: tasks/validate_telemetry_transport.yml
+        - name: Configure Linux auditing and optional forwarding
+          ansible.builtin.import_role:
+            name: linux/range_telemetry
+
+- name: Configure optional Windows forensic logging
+  hosts: domain:workstation:server:dc
+  gather_facts: false
+  tags: [logging]
+  tasks:
+    - name: Configure Windows logging when requested
+      when: range_logging_enabled | default(false) | bool
+      block:
+        - name: Validate optional forwarding settings
+          ansible.builtin.import_tasks: tasks/validate_telemetry_transport.yml
+        - name: Configure Windows auditing and optional forwarding
+          ansible.builtin.import_role:
+            name: range_telemetry_windows

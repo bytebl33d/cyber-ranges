@@ -1,0 +1,6 @@
+---
+# Omit range_syslog_enabled to configure local auditing without touching an
+# existing forwarder. Set it explicitly to false to stop and disable the
+# role-owned Fluent Bit service. Set it to true to install and start it.
+range_syslog_protocol: tcp
+range_fluentbit_zip: "{{ lookup('env', 'HOME') }}/.local/share/cyber-ranges/cache/fluent-bit-5.2.2-win64.zip"

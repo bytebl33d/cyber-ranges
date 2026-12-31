@@ -1,0 +1,12 @@
+---
+- name: Inspect the role-managed Fluent Bit service
+  ansible.windows.win_service_info:
+    name: "{{ _range_fluentbit_service }}"
+  register: _range_fluentbit_existing
+
+- name: Stop and disable the role-managed Fluent Bit service
+  ansible.windows.win_service:
+    name: "{{ _range_fluentbit_service }}"
+    state: stopped
+    start_mode: disabled
+  when: _range_fluentbit_existing.exists

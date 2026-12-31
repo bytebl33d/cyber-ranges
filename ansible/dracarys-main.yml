@@ -20,3 +20,5 @@
 - import_playbook: vulnerabilities.yml
 - import_playbook: reboot.yml
 - import_playbook: glpi.yml
+
+- import_playbook: logging.yml

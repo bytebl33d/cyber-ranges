@@ -6,3 +6,8 @@ packer_cache/
 
 # Ansible retry files
 *.retry
+
+# Local lab overrides
+globalsettings.local.ini
+ad/*/local.yml
+ad/*/providers/*/config.local.yml
