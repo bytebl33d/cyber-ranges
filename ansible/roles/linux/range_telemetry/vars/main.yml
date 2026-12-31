@@ -1,18 +1,7 @@
 ---
-_range_telemetry_audit_watches:
-  - /etc/passwd
-  - /etc/group
-  - /etc/shadow
-  - /etc/gshadow
-  - /etc/sudoers
-  - /etc/sudoers.d
-  - /etc/ssh/sshd_config
-  - /etc/ssh/sshd_config.d
-  - /etc/audit
 _range_telemetry_unit: range-telemetry-forwarder.service
 _range_telemetry_unit_path: /etc/systemd/system/range-telemetry-forwarder.service
 _range_telemetry_config_path: /etc/range-telemetry-forwarding.conf
 _range_telemetry_candidate_path: /etc/range-telemetry-forwarding.candidate
 _range_telemetry_apparmor_path: /etc/apparmor.d/range-telemetry-forwarder
 _range_telemetry_state_dir: /var/lib/range-telemetry-forwarder
-_range_telemetry_system_logs: true

@@ -15,6 +15,19 @@ range_syslog_enabled=false
 
 Windows uses its built-in audit policy and Event Log. Debian and Ubuntu use `auditd`. Local logging doesn't need a syslog server or a forwarder.
 
+## Linux audit rules
+
+The Linux role deploys an `audit.rules` file to `/etc/audit/rules.d/60-range-telemetry.rules`.
+
+To use your own complete audit rules file, set `range_linux_audit_rules_file` to an absolute path on the Ansible controller.
+
+```yaml
+range_linux_audit_rules_file: /absolute/path/to/audit.rules
+range_linux_system_logs: false
+```
+
+Set `range_linux_system_logs: true` only when you also need systemd journal records (this can be noisy).
+
 ## SIEM forwarding
 
 First set `range_syslog_enabled: true` for the hosts that should forward in the inventory. Then configure the syslog host in the `globalsettings.ini`:

@@ -1,0 +1,7 @@
+---
+# Audit rules file deployed as /etc/audit/rules.d/60-range-telemetry.rules.
+# Use "audit.rules" for the role default, or set an absolute controller path
+# to deploy your own complete rules file.
+range_linux_audit_rules_file: audit.rules
+# Forward all systemd journal records in addition to auditd.
+range_linux_system_logs: false

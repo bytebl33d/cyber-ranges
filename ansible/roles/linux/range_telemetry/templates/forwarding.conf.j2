@@ -42,7 +42,6 @@ template(name="RangeTelemetryCollectionTime" type="string" string="%timegenerate
 
 ruleset(name="RangeTelemetryAudit") {
     set $!range!event_code = re_extract($msg, "^(node=[^ ]+ )?type=([^ ]+)", 0, 2, "UNKNOWN");
-    if $!range!event_code == "PROCTITLE" or $!range!event_code == "EXECVE" or $!range!event_code == "USER_CMD" then stop
     set $!range!dataset = "linux.auditd";
     set $!range!event_provider = "auditd";
     set $!range!audit_id = re_extract($msg, " msg=audit[(]([0-9]+[.][0-9]+:[0-9]+)[)]", 0, 1, "");
@@ -50,7 +49,7 @@ ruleset(name="RangeTelemetryAudit") {
     call RangeTelemetrySend
 }
 
-{% if _range_telemetry_system_logs %}
+{% if range_linux_system_logs | default(false) | bool %}
 template(name="RangeTelemetryJournalTime" type="string" string="%timereported:::date-rfc3339%")
 
 ruleset(name="RangeTelemetryJournal") {

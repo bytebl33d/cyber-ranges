@@ -13,7 +13,12 @@ profile range-telemetry-forwarder {
     {{ _range_telemetry_state_dir }}/ r,
     {{ _range_telemetry_state_dir }}/** rwk,
 
+    /var/ r,
+    /var/log/ r,
     {{ _range_telemetry_audit_log.rsplit('/', 1)[0] }}/ r,
     {{ _range_telemetry_audit_log }} r,
+    /etc/machine-id r,
     /{run,var}/log/journal/{,**} r,
+    /run/systemd/journal/dev-log rw,
+    /dev/log rw,
 }

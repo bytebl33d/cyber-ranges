@@ -12,26 +12,13 @@
     enabled: true
     state: started
 
-- name: Check which audit watch targets exist
-  ansible.builtin.stat:
-    path: "{{ item }}"
-    follow: true
-    get_checksum: false
-    get_attributes: false
-    get_mime: false
-  loop: "{{ _range_telemetry_audit_watches }}"
-  register: _range_telemetry_watch_stats
-
-- name: Install the role-owned audit rules fragment
-  ansible.builtin.template:
-    src: audit.rules.j2
+- name: Install the role-owned audit rules file
+  ansible.builtin.copy:
+    src: "{{ range_linux_audit_rules_file | default('audit.rules', true) }}"
     dest: /etc/audit/rules.d/60-range-telemetry.rules
     owner: root
     group: root
     mode: '0600'
-  vars:
-    _range_telemetry_existing_watches: >-
-      {{ _range_telemetry_watch_stats.results | selectattr('stat.exists') | map(attribute='item') | list }}
   register: _range_telemetry_audit_rules
 
 - name: Apply changed audit rules without restarting auditd
