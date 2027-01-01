@@ -6,7 +6,7 @@ iso_storage_pool = "local"
 ansible_home        = "/opt/ludus/ansible"
 ludus_nat_interface = "vmbr0"
 
-vm_name      = "ubuntu-24.04-x64-server-hardened-template"
+vm_name      = "ubuntu-24.04-x64-server-template"
 vm_disk_size = "20G"
 vm_memory    = "2048"
 vm_cpu_cores = "1"

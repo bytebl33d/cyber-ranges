@@ -34,6 +34,6 @@
   roles:
     - { role: 'move_to_ou', tags: 'move_to_ou'}
   vars:
-    hosts_dict: "{{lab.hosts}}"
+    hosts_dict: "{{ lab.hosts | dict2items | rejectattr('value.type', 'equalto', 'linux') | items2dict }}"
     member_domain: "{{lab.hosts[dict_key].domain}}"
     domain_password: "{{lab.domains[member_domain].domain_password}}"

@@ -30,3 +30,38 @@
       ansible.builtin.systemd:
         name: regenerate_ssh_host_keys
         enabled: true
+
+    - name: Enable SSH on the template
+      ansible.builtin.systemd:
+        name: ssh.service
+        enabled: true
+        state: started
+
+    - name: Disable automatic APT timers during range provisioning
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        enabled: false
+        state: stopped
+      loop:
+        - apt-daily.timer
+        - apt-daily-upgrade.timer
+
+    - name: Create the Ludus bootstrap account
+      ansible.builtin.user:
+        name: localuser
+        shell: /bin/bash
+        create_home: true
+        password: '$6$gmHc9LPcv7v8KmrS$dLBR44VoHYZNIYYLZcjoh80nxQ22EgQlqU3.H87qccx3Xkva4wp6ON8dOkKFrpyiHkvT2M1OjmMNTcWuKyWJ31'
+        password_lock: false
+      no_log: true
+      tags: ludus_bootstrap
+
+    - name: Allow Ludus bootstrap provisioning through sudo
+      ansible.builtin.copy:
+        dest: /etc/sudoers.d/localuser
+        content: "localuser ALL = (root) NOPASSWD: ALL\n"
+        owner: root
+        group: root
+        mode: '0440'
+        validate: /usr/sbin/visudo -cf %s
+      tags: ludus_bootstrap

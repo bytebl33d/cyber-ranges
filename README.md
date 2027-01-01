@@ -62,7 +62,7 @@ Pass the first three IPv4 octets of your guest subnet as the Ansible variable `i
 
 ```sh
 cd ansible
-ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i globalsettings.ini main.yml -e ip_range=10.1.10
+ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/ludus/inventory -i globalsettings.ini main.yml -e ip_range=10.1.10
 ```
 
 The controller must have network access to the range subnet (for example through Ludus WireGuard).

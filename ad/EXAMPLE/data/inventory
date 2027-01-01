@@ -18,6 +18,9 @@ dns_server_forwarder=1.1.1.1
 [domain]
 dc01
 
+[linux]
+ubuntu01
+
 ; domain controler (mandatory)
 ; usage : ad-acl.yml, ad-data.yml, ad-relations.yml, laps.yml
 [dc]
@@ -26,6 +29,7 @@ dc01
 ; Enable local log collection on hosts.
 [logging_local]
 dc01
+ubuntu01
 
 [logging_local:vars]
 range_logging_enabled=true

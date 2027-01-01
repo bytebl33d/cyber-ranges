@@ -4,7 +4,7 @@
         "dc01" : {
             "hostname" : "dc01",
             "type" : "dc",
-            "local_admin_password": "MyStr0ng!Pass",
+            "local_admin_password": "8dCT-6546541qsdDJjgScp",
             "domain" : "example.lab",
             "path" : "DC=example,DC=lab",
             "vulns" : ["administrator_folder","directory","files","shares"],
@@ -30,29 +30,15 @@
                 }
             }
         },
-        "ws01":{
-            "hostname":"ws01",
-            "type":"workstation",
-            "local_admin_password": "MyStr0ng!Pass",
-            "domain":"example.lab",
-            "use_laps": false,
-            "path" : "DC=example,DC=lab",
-            "vulns":[
-               "administrator_folder",
-               "files"
-            ],
-            "vulns_vars":{
-               "flag":{
-                  "src" : "flags/user.txt",
-                  "dest": "c:\\Users\\Administrator\\Desktop\\user.txt"
-               }
-            }
+        "ubuntu01":{
+            "hostname":"ubuntu01",
+            "type":"linux"
         }
     },
     "domains" : {
         "example.lab" : {
             "dc": "dc01",
-            "domain_password" : "MyStr0ng!Pass",
+            "domain_password" : "8dCT-6546541qsdDJjgScp",
             "netbios_name": "EXAMPLE",
             "organisation_units" : {
                 "employees" : { "path" : "DC=example,DC=lab"},

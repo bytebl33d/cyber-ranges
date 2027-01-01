@@ -1,9 +1,46 @@
-- name: Remove ludus localuser on Windows
+---
+- name: Verify the new WinRM session is the built-in local Administrator
+  ansible.windows.win_powershell:
+    script: |
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      if ((Get-CimInstance -ClassName Win32_ComputerSystem).DomainRole -ge 4) {
+        throw 'This is already a domain controller; refusing to change a local bootstrap account.'
+      }
+      $localAdmin = Get-LocalUser | Where-Object { $_.SID.Value.EndsWith('-500') }
+      $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+      $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+      if (-not $localAdmin.Enabled -or $identity.User.Value -ne $localAdmin.SID.Value -or
+          -not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        throw 'Connect directly over WinRM as the enabled built-in local Administrator.'
+      }
+  check_mode: false
+  become: false
+
+- name: Look up the existing Ludus bootstrap account
   ansible.windows.win_user:
-    name: "localuser"
-    state: absent
-  become: yes
-  become_method: runas
-  become_user: "{{domain_username}}"
-  vars:
-    ansible_become_pass: "{{domain_password}}"
+    name: localuser
+    state: query
+  become: false
+  register: ludus_bootstrap_account
+
+- name: Disable the Ludus bootstrap account without deleting it
+  ansible.windows.win_user:
+    name: localuser
+    state: present
+    account_disabled: true
+  become: false
+  when: ludus_bootstrap_account.account_disabled is defined
+  register: ludus_bootstrap_update
+
+- name: Confirm the bootstrap account is disabled
+  ansible.builtin.assert:
+    that: ludus_bootstrap_update.account_disabled
+  when:
+    - not ansible_check_mode
+    - ludus_bootstrap_account.account_disabled is defined
+
+- name: Verify access after disabling the bootstrap account
+  ansible.windows.win_ping:
+  become: false
+  when: not ansible_check_mode

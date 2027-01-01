@@ -1,6 +1,6 @@
 ---
 - name: Configure optional Linux forensic logging
-  hosts: linux_domain
+  hosts: "{{ (groups.get('linux', []) + groups.get('linux_domain', [])) | unique }}"
   gather_facts: false
   tags: [logging]
   tasks:

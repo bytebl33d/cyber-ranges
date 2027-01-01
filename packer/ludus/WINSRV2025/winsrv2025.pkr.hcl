@@ -178,21 +178,11 @@ build {
     scripts = ["scripts/install-virtio-drivers.ps1"]
   }
 
-  # Activate Windows
   provisioner "powershell" {
-    inline = [
-      "& ([ScriptBlock]::Create((irm https://get.activated.win))) /TSforge /Z-Windows",
-    ]
+    script = "scripts/baseline-hardening.ps1"
   }
 
-  # Apply baseline hardening (OSConfig)
-  provisioner "powershell" {
-    inline = [
-      "Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false",
-      "Set-PSRepository -Name PSGallery -InstallationPolicy Trusted",
-      "Install-Module -Name Microsoft.OSConfig -Scope AllUsers -Repository PSGallery -Force -Confirm:$false",
-      "Set-OSConfigDesiredConfiguration -Scenario SecurityBaseline/WS2025/WorkgroupMember -Default",
-      "Set-OSConfigDesiredConfiguration -Scenario Defender/Antivirus -Default",
-    ]
+  provisioner "windows-restart" {
+    restart_timeout = "10m"
   }
 }

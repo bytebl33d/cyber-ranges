@@ -89,7 +89,7 @@ variable "vm_memory" {
 
 variable "vm_name" {
   type    = string
-  default = "ubuntu-24.04-x64-server-hardened-template"
+  default = "ubuntu-24.04-x64-server-template"
 }
 
 variable "ssh_password" {
@@ -175,30 +175,4 @@ build {
     skip_version_check = true
   }
 
-  # Baseline hardening
-  provisioner "shell" {
-    inline = [
-      "sudo apt-get update -y",
-      "sudo systemctl enable ssh",
-      "sudo systemctl start ssh",
-
-      "sudo ln -sf /dev/null /root/.bash_history",
-      "sudo ln -sf /dev/null /root/.mysql_history",
-      "sudo ln -sf /dev/null /root/.viminfo",
-      "sudo chown root:root /root/.bash_history",
-      "sudo chown root:root /root/.mysql_history",
-      "sudo chown root:root /root/.viminfo",
-
-      "sudo ln -sf /dev/null /home/${var.ssh_username}/.bash_history",
-      "sudo chown root:${var.ssh_username} /home/${var.ssh_username}/.bash_history",
-    ]
-  }
-
-  # Disable automatic updates
-  provisioner "shell" {
-    inline = [
-      "sudo systemctl disable apt-daily.timer apt-daily-upgrade.timer",
-      "sudo systemctl stop apt-daily.timer apt-daily-upgrade.timer",
-    ]
-  }
 }

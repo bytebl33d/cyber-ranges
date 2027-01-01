@@ -1,7 +1,6 @@
 [default]
-; Use IPv4 addresses for guest DNS configuration.
 dc01 ansible_host={{ip_range}}.100 dns_domain=dc01 dict_key=dc01
-ubuntu01 ansible_host={{ip_range}}.101
+ubuntu01 ansible_host={{ip_range}}.101 dict_key=ubuntu01
 
 [all:vars]
 force_dns_server=no
@@ -19,15 +18,10 @@ ansible_port=5986
 ansible_winrm_scheme=https
 ansible_winrm_transport=ntlm
 
-[linux_domain]
-ubuntu01
-
-[linux_domain:vars]
+[linux:vars]
 ansible_connection=ssh
 ansible_port=22
 ansible_user=localuser
-ansible_password={{vault_example_ubuntu_password}}
-ansible_become_password={{vault_example_ubuntu_password}}
-range_logging_enabled=true
+ansible_password=password
+ansible_become_password={{ansible_password}}
 range_logging_refresh_apt=true
-range_syslog_enabled=false

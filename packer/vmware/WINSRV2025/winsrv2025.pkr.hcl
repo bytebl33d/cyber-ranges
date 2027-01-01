@@ -151,8 +151,8 @@ build {
       "Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Force -Confirm:$false",
       "Set-PSRepository -Name PSGallery -InstallationPolicy Trusted",
       "Install-Module -Name Microsoft.OSConfig -Scope AllUsers -Repository PSGallery -Force -Confirm:$false",
-      "Set-OSConfigDesiredConfiguration -Scenario SecurityBaseline/WS2025/WorkgroupMember -Default",
-      "Set-OSConfigDesiredConfiguration -Scenario Defender/Antivirus -Default",
+      "Set-OSConfigDesiredConfiguration -Scenario SecurityBaseline/WindowsServer/2025/WorkgroupMember -Default",
+      "Set-OSConfigDesiredConfiguration -Scenario Defender/Antivirus/WindowsServer/2025 -Default",
     ]
   }
 }

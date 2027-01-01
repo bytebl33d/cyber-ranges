@@ -1,16 +1,18 @@
 ---
-# Load datas
-- import_playbook: data.yml
-  vars:
-    data_path: "../ad/{{domain_name}}/data/"
-  tags: 'data'
-
-- name: "Remove localuser"
+- name: Retire the Ludus Windows bootstrap account
   hosts: domain
+  gather_facts: false
+  become: false
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Require an explicitly confirmed deployment and host limit
+      ansible.builtin.assert:
+        that:
+          - ludus_deploy_succeeded | default(false) | bool
+          - ansible_limit | default('') | trim | length > 0
+          - ansible_connection == 'winrm'
+        fail_msg: >-
+          Wait for Ludus SUCCESS, connect over WinRM as the built-in Administrator,
+          and pass an explicit --limit and -e '{"ludus_deploy_succeeded":true}'.
   roles:
-    - role: 'remove_localuser'
-  vars:
-    domain: "{{lab.hosts[dict_key].domain}}"
-    member_domain: "{{lab.hosts[dict_key].domain}}"
-    domain_username: "{{domain}}\\Administrator"
-    domain_password: "{{lab.domains[member_domain].domain_password}}"
+    - remove_localuser

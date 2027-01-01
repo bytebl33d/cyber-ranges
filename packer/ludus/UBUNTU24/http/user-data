@@ -1,8 +1,4 @@
 #cloud-config
-#
-# Cloud Init user-data config. 
-# Do not alter first line of this file.
-# https://cloudinit.readthedocs.io/en/latest/
 autoinstall:
   version: 1
   locale: en_US
@@ -15,8 +11,7 @@ autoinstall:
   identity:
     hostname: ubuntu2404
     username: sysadmin
-    # openssl passwd -6 'MyStr0ng!Pass'
-    password: '$6$h1lTFAoOohicFs9j$ptrgucHTCQKc/xGQqXcKYUIiZaLqFvtRqlWC8VIhM1YTDSoC33GkPOq5zbGEU/m0FjLOOw.x6lBbGAEUeYkyN1'
+    password: '$6$koqHs/qCkPuTdFqp$9aTECR9LR0lIh3k0Ewas0NLnJst9kaInKRYr22P4TcGS3ow.7kT5Dg5fb.B8DIvT5KqDnYtwj0nf5n3polF2b1'
   timezone: America/New_York
   ssh:
     install-server: true
@@ -33,8 +28,7 @@ autoinstall:
     disable_root: false
   late-commands:
     - 'echo PubkeyAcceptedKeyTypes=+ssh-rsa >> /target/etc/ssh/sshd_config'  # Required for packer to connect via SSH. See https://github.com/hashicorp/packer/issues/11733
-    - 'echo "localuser ALL = (root) NOPASSWD: ALL" > /target/etc/sudoers.d/localuser'
-    - |   # Disable unattended upgrades
+    - |
       cat <<EOF | sudo tee /target/etc/apt/apt.conf.d/20auto-upgrades
         APT::Periodic::Update-Package-Lists "0";
         APT::Periodic::Download-Upgradeable-Packages "0";
