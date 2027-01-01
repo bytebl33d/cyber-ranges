@@ -1,13 +1,30 @@
 ---
 - name: "Read data files"
   hosts: all
+  gather_facts: false
   vars_files:
     - "{{data_path}}/config.json"
+  pre_tasks:
+    - name: Select the Windows Administrator credential before connecting
+      ansible.builtin.import_tasks: tasks/windows-admin-preflight.yml
+      vars:
+        local_admin_password: "{{ (lab.hosts | default({})).get(dict_key | default(inventory_hostname), {}).local_admin_password | default('') }}"
+      when:
+        - (ansible_connection | default('')) in ['winrm', 'ansible.builtin.winrm']
+        - (ansible_user | default('') | lower) == 'administrator'
+        - local_admin_password | length > 0
+      tags: [always]
+
+    - name: Gather guest facts after selecting credentials
+      ansible.builtin.gather_facts:
+      tags: [always]
+
   tasks:
     - name: Save the lab data as a fact
       ansible.builtin.set_fact:
         lab: "{{ lab }}"
         cacheable: true
+      no_log: true
 
     - name: Normalize network interface facts
       ansible.builtin.set_fact:

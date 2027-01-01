@@ -1,15 +1,30 @@
-- name: Ensure that Admin is present with a valid password
-  win_user:
+---
+- name: Ensure the Administrator account policy and password
+  ansible.windows.win_user:
     name: Administrator
-    password: "{{local_admin_password}}"
+    password: "{{ omit if (_range_admin_uses_configured_password | default(false)) else local_admin_password }}"
     password_never_expires: yes
     account_disabled: false
     state: present
+  no_log: true
 
-#- name: Create administrator home directory
-#  ansible.windows.win_command: whoami
-#  vars:
-#    ansible_become: yes
-#    ansible_become_method: runas
-#    ansible_become_user: "Administrator"
-#    ansible_become_password: "{{local_admin_password}}"
+- name: Reconnect with the configured Administrator password
+  when:
+    - _range_admin_credential_checked | default(false)
+    - not (_range_admin_uses_configured_password | default(false))
+    - not ansible_check_mode
+  block:
+    - name: Switch WinRM to the new Administrator password
+      ansible.builtin.set_fact:
+        ansible_password: "{{ local_admin_password }}"
+      no_log: true
+
+    - name: Reset the WinRM session
+      ansible.builtin.meta: reset_connection
+
+    - name: Verify the new Administrator login
+      ansible.windows.win_ping:
+
+    - name: Mark the new Administrator credential verified
+      ansible.builtin.set_fact:
+        _range_admin_uses_configured_password: true

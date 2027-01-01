@@ -1,0 +1,40 @@
+---
+- name: Select the per-host WinRM credential once per run
+  when: not (_range_admin_credential_checked | default(false))
+  block:
+    - name: Reject connection overrides that prevent the credential handoff
+      ansible.builtin.assert:
+        that: ansible_password == local_admin_password
+        fail_msg: Set the template password in inventory, not as an extra variable.
+      vars:
+        ansible_password: "{{ local_admin_password }}"
+
+    - name: Try the configured Administrator credential
+      ansible.windows.win_ping:
+      vars:
+        ansible_password: "{{ local_admin_password }}"
+      register: _range_admin_probe
+      check_mode: false
+      ignore_unreachable: true
+      ignore_errors: true
+      no_log: true
+
+    - name: Stop if the probe failed for a reason other than authentication
+      ansible.builtin.assert:
+        that:
+          - >-
+            (_range_admin_probe is succeeded and _range_admin_probe is not unreachable)
+            or ('the specified credentials were rejected by the server' in
+                (_range_admin_probe.msg | default('') | lower))
+        fail_msg: The configured Windows credential probe could not complete; check the WinRM endpoint and network before retrying.
+
+    - name: Keep the configured credential when it works
+      ansible.builtin.set_fact:
+        ansible_password: "{{ local_admin_password }}"
+        _range_admin_uses_configured_password: true
+      when: _range_admin_probe is succeeded and _range_admin_probe is not unreachable
+      no_log: true
+
+    - name: Mark the credential preflight complete
+      ansible.builtin.set_fact:
+        _range_admin_credential_checked: true
