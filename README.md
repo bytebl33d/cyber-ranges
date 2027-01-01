@@ -7,7 +7,7 @@ This repo contains cyber ranges and base image builds for Ludus and VMware.
 | Path | Contents |
 | --- | --- |
 | [`ad/`](ad/) | Ranges, Ludus configs, and provider-specific inventories |
-| [`ansible/`](ansible/) | Shared playbooks and roles |
+| [`ansible/`](ansible/) | Shared playbooks, roles, and inventory defaults |
 | [`packer/ludus/`](packer/ludus/) | Base VM templates for Ludus on Proxmox |
 | [`packer/vmware/`](packer/vmware/) | Standalone VMware base image builds |
 
@@ -58,14 +58,32 @@ python -m pip check
 ansible --version
 ```
 
-Set the `ip_range` environment variable for your target range (e.g. `10.1.10`):
+Pass the first three IPv4 octets of your guest subnet as the Ansible variable `ip_range` (for example, `10.1.10`).
 
 ```sh
 cd ansible
-ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml -e ip_range=10.1.10
+ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i globalsettings.ini main.yml -e ip_range=10.1.10
 ```
 
 The controller must have network access to the range subnet (for example through Ludus WireGuard).
+
+### Custom template credentials
+
+For custom templates, override the individual hosts in a local inventory file. For example:
+
+```yaml
+all:
+  hosts:
+    dc01:
+      ansible_user: YOUR_TEMPLATE_USER
+      ansible_password: YOUR_LOCAL_PASSWORD
+    ubuntu01:
+      ansible_user: YOUR_SSH_USER
+      ansible_password: YOUR_LOCAL_PASSWORD
+      ansible_become_password: YOUR_LOCAL_SUDO_PASSWORD
+```
+
+Include only hosts that exist in the chosen provider inventory and pass the file with `-i inventory.local.yml` (this file affects Ansible only, but must match the credentials Ludus uses during deployment).
 
 ## VMware
 
@@ -90,5 +108,5 @@ Packer builds a base image, not a VMware range. Open the generated VM and clone 
 
 ```bash
 cd ansible
-ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i ../globalsettings.ini main.yml -e ip_range=10.1.10
+ansible-playbook -i ../ad/EXAMPLE/data/inventory -i ../ad/EXAMPLE/providers/vmware/inventory -i globalsettings.ini main.yml -e ip_range=10.1.10
 ```

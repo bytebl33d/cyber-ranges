@@ -30,7 +30,7 @@ Set `range_linux_system_logs: true` only when you also need systemd journal reco
 
 ## SIEM forwarding
 
-First set `range_syslog_enabled: true` for the hosts that should forward in the inventory. Then configure the syslog host in the `globalsettings.ini`:
+First set `range_syslog_enabled: true` for the hosts that should forward in the inventory. Put your real syslog destination in the ignored `ad/<RANGE>/local.yml` file. `ansible/globalsettings.ini` shows the shared settings as commented examples.
 
 ```yaml
 range_syslog_host: syslog.example.internal
@@ -52,7 +52,7 @@ The role verifies the published SHA-256 on the controller and again after copyin
 This example applies logging to EXAMPLE's `dc01` on Ludus:
 
 ```bash
-ansible-playbook -i ad/EXAMPLE/data/inventory -i ad/EXAMPLE/providers/ludus/inventory -i globalsettings.ini ansible/logging.yml -e ip_range=10.1.10 -e @ad/EXAMPLE/syslog.yml --limit dc01
+ansible-playbook -i ad/EXAMPLE/data/inventory -i ad/EXAMPLE/providers/ludus/inventory -i ansible/globalsettings.ini ansible/logging.yml -e ip_range=10.1.10 -e @ad/EXAMPLE/local.yml --limit dc01
 ```
 
 If you enabled forwarding, check that a new event from `dc01` shows up in the SIEM.

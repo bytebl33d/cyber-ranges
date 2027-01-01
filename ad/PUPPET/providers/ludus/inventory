@@ -1,27 +1,27 @@
 [default]
-; Note: ansible_host *MUST* be an IPv4 address or setting things like DNS
-; servers will break.
-; ------------------------------------------------
-; puppet.lab
-; ------------------------------------------------
-dc01 ansible_host={{ip_range}}.10 dns_domain=dc01 dns_domain=dc01 dict_key=dc01
+; Use IPv4 addresses for guest DNS configuration.
+dc01 ansible_host={{ip_range}}.10 dns_domain=dc01 dict_key=dc01
 file01 ansible_host={{ip_range}}.50 dns_domain=dc01 dict_key=file01
 pm01 ansible_host={{ip_range}}.200 dns_domain=dc01 dict_key=pm01
 
 [all:vars]
 force_dns_server=no
 dns_server={{ip_range}}.254
-
 dns_server_forwarder={{ip_range}}.254
+
+[domain:vars]
+ansible_user=Administrator
+ansible_password=MyStr0ng!Pass
+ansible_connection=winrm
+ansible_winrm_server_cert_validation=ignore
+ansible_winrm_operation_timeout_sec=400
+ansible_winrm_read_timeout_sec=500
 
 [linux_domain:vars]
 ansible_connection=ssh
 ansible_port=22
 ansible_user=debian
 ansible_password=debian
-ansible_ssh_pass=debian
 
 [puppet_master]
-pm01 ansible_host={{ip_range}}.200 dns_domain=dc01 dict_key=pm01
-
-
+pm01

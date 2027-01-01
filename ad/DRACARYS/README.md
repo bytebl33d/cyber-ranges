@@ -31,11 +31,13 @@ ludus range deploy --user DRAC
 
 ### Ansible Provisioning
 
-Use the locked controller from the [Ansible provisioning](../README.md#ansible-provisioning) section, then run:
+For a custom image, use a [local provider inventory override](../../README.md#custom-template-credentials) rather than editing the tracked credentials.
+
+Use the locked controller from the [Ansible provisioning](../../README.md#ansible-provisioning) section, then run:
 
 ```bash
 cd ansible
-ansible-playbook -i ../ad/DRACARYS/data/inventory -i ../ad/DRACARYS/providers/ludus/inventory -i ../globalsettings.ini dracarys-main.yml
+ansible-playbook -i ../ad/DRACARYS/data/inventory -i ../ad/DRACARYS/providers/ludus/inventory -i globalsettings.ini dracarys-main.yml
 ```
 
 `dracarys-main.yml` also requires the third-party `geerlingguy.mysql` role, which is not bundled with the locked Ansible environment.

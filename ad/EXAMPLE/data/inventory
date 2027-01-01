@@ -11,14 +11,6 @@ dns_server=1.1.1.1
 ;dns server forwarder
 dns_server_forwarder=1.1.1.1
 
-; winrm connection (windows)
-ansible_user=Administrator
-ansible_password=MyStr0ng!Pass
-ansible_connection=winrm
-ansible_winrm_server_cert_validation=ignore
-ansible_winrm_operation_timeout_sec=400
-ansible_winrm_read_timeout_sec=500
-
 ; LAB SCENARIO CONFIGURATION -----------------------------
 
 ; servers inside domain (mandatory)
@@ -42,8 +34,6 @@ range_syslog_enabled=false
 ; domain server to enroll (mandatory if you want servers)
 ; usage : ad-data.yml, ad-servers.yml, laps.yml
 [server]
-
-[linux]
 
 ; workstation to enroll (mandatory if you want workstation)
 ; usage : ad-servers.yml, laps.yml

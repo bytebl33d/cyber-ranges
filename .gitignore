@@ -11,3 +11,5 @@ packer_cache/
 globalsettings.local.ini
 ad/*/local.yml
 ad/*/providers/*/config.local.yml
+ad/*/providers/*/inventory.local.yml
+/ansible-venv/

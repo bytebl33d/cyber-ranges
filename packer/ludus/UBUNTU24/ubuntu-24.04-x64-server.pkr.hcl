@@ -99,11 +99,11 @@ variable "ssh_password" {
 
 variable "ssh_username" {
   type    = string
-  default = "MyStr0ng!Pass"
+  default = "sysadmin"
 }
 
 locals {
-  template_description = "Ubuntu 24.04 Server template built ${legacy_isotime("2006-01-02 03:04:05")} username:password => localuser:password"
+  template_description = "Ubuntu 24.04 Server template built ${legacy_isotime("2006-01-02 03:04:05")}"
 }
 
 source "proxmox-iso" "ubuntu2404-server" {

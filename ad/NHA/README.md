@@ -31,11 +31,13 @@ ludus range deploy --user NHA
 
 ### Ansible Provisioning
 
-Use the locked controller from the [Ansible provisioning](../README.md#ansible-provisioning) section, then run:
+For a custom image, use a [local provider inventory override](../../README.md#custom-template-credentials) rather than editing the tracked credentials.
+
+Use the locked controller from the [Ansible provisioning](../../README.md#ansible-provisioning) section, then run:
 
 ```bash
 cd ansible
-ansible-playbook -i ../ad/NHA/data/inventory -i ../ad/NHA/providers/ludus/inventory -i ../globalsettings.ini nha-main.yml
+ansible-playbook -i ../ad/NHA/data/inventory -i ../ad/NHA/providers/ludus/inventory -i globalsettings.ini nha-main.yml
 ```
 
 ## Connect

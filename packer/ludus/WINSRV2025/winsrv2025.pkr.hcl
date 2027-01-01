@@ -95,7 +95,7 @@ variable "winrm_password" {
 }
 
 locals {
-  template_description = "Windows Server 2025 64-bit template built ${legacy_isotime("2006-01-02 03:04:05")} username:password => ${var.winrm_username}:${var.winrm_password}"
+  template_description = "Windows Server 2025 64-bit template built ${legacy_isotime("2006-01-02 03:04:05")}"
 }
 
 # --- Source ---
